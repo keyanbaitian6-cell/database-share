@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=e4e6c217c6fd';
-import {updateStatusLines} from './capture_health.mjs?v=e4e6c217c6fd';
-import {openDailyLearning, defaultDailyTarget} from './daily_learning.mjs?v=e4e6c217c6fd';
-import {eventCandidatesCardHtml, nextIsoDay, parseEventCandidates, upcomingEventCandidates} from './event_candidates.mjs?v=e4e6c217c6fd';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=e4e6c217c6fd';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=96d676ed63d7';
+import {updateStatusLines} from './capture_health.mjs?v=96d676ed63d7';
+import {openDailyLearning, defaultDailyTarget} from './daily_learning.mjs?v=96d676ed63d7';
+import {eventCandidatesCardHtml, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=96d676ed63d7';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=96d676ed63d7';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,8 +10,8 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=e4e6c217c6fd';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=e4e6c217c6fd';
+import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=96d676ed63d7';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=96d676ed63d7';
 import {
   MERUHEN_STORES, netEstimateNote, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, indexRecords, lowGamesNote,
   meruhenRecords, mergeEvents, monthWeeks, pscubeRecords, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -27,7 +27,7 @@ import {
   ALL_RACKS_SORTS, allRacksOrder, nonVarietyRacks, storeDayComment, eventComparison, machinePickups,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=e4e6c217c6fd';
+} from './data.mjs?v=96d676ed63d7';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -54,13 +54,12 @@ document.addEventListener('click',event=>{
       load:()=>getJson(`https://script.google.com/macros/s/${state.id}/exec?file=daily-learning`),
       // P-STATIONの台番のリンク（サイトセブン）に使う機種の番号を、読み込み済みの台の記録から引く（2026-11-15）。
       records:s=>[...(state.model?.byDay??new Map())].filter(([key])=>key.startsWith(`${s}|`)).flatMap(([,rows])=>rows),
-      extraTop:(s,target,rows)=>eventCandidatesCardHtml(state.eventCandidates,s,target,{
-        records:rows,currentEventName:eventLabel(state.model?.events?.get(`${s}|${target}`)),inSheet:true})});
+      extraTop:(s,target,rows)=>eventCandidatesBlock(s,target,{records:rows,inSheet:true})});
   }
 });
 let statsObserver;
 const state = {id: null, name: null, model: null, store: null, year: 0, month: 0, loading: false, notice: '',
-  birthdays: new Map(), eventHistory: null, eventCandidates: null, historyNotice: '', historyDocument:null, historyRedraw:null, historySaveNotice:''};
+  birthdays: new Map(), eventHistory: null, eventCandidates: null, eventCandidatesStatus: null, historyNotice: '', historyDocument:null, historyRedraw:null, historySaveNotice:''};
 const HISTORY_LOCAL_KEY='database-share-history-edits:';
 const historySending=new Set();
 
@@ -101,7 +100,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=e4e6c217c6fd', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=96d676ed63d7', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -159,31 +158,30 @@ function storeTrendGuideSection() {
   </details>`;
 }
 
-/** カレンダー画面に出す、今日・明日のイベント別注目候補（PC独立生成・参考）。無ければ ''。 */
+/**
+ * イベント別注目候補（PC独立生成・参考）のカード。カードが無くてもその日にイベントがあれば、
+ * 「PCがまだ計算していない」「読み込めない」「イベントがPC計算より後」の理由を1行で出す（2026-12-05 レビュー⑤'）。
+ * 比べるイベント名は「＊」の付かない名前（無ければ ''。レビュー③）。
+ */
+function eventCandidatesBlock(store, target, {records = null, headingPrefix = '', inSheet = false, viewDay = null} = {}) {
+  if (!state.model || !target) return '';
+  const event = state.model.events?.get(`${store}|${target}`);
+  const rows = records ?? [...state.model.byDay].filter(([key]) => key.startsWith(`${store}|`)).flatMap(([, list]) => list);
+  return eventCandidatesCardHtml(state.eventCandidates, store, target, {
+    records: rows, currentEventName: event?.name ?? '', headingPrefix, inSheet, viewDay,
+    stale: state.eventCandidatesStatus === 'error',
+  }) || eventCandidatesNoticeHtml(state.eventCandidates, state.eventCandidatesStatus, store, target, event, {headingPrefix, inSheet});
+}
+
+/** カレンダー画面に出す、今日・明日のイベント別注目候補。無ければ ''。 */
 function upcomingEventCandidatesSection(todayDay) {
-  if (!state.eventCandidates || !state.model) return '';
-  const items = upcomingEventCandidates(state.eventCandidates, state.store, todayDay);
-  if (!items.length) return '';
-  const storeRows = [...state.model.byDay].filter(([key]) => key.startsWith(`${state.store}|`)).flatMap(([, rows]) => rows);
-  return items.map(it => eventCandidatesCardHtml(state.eventCandidates, state.store, it.target, {
-    records: storeRows,
-    currentEventName: eventLabel(state.model.events.get(`${state.store}|${it.target}`)),
-    headingPrefix: it.when,
-  })).join('');
+  return [['今日', todayDay], ['明日', nextIsoDay(todayDay)]]
+    .map(([when, day]) => eventCandidatesBlock(state.store, day, {headingPrefix: when})).join('');
 }
 
 /** 日の詳細シートに出す、翌日向けイベント別注目候補（該当時のみ）。無ければ ''。 */
 function nextDayEventCandidatesBox(day) {
-  if (!state.eventCandidates || !state.model) return '';
-  const target = nextIsoDay(day);
-  if (!target) return '';
-  const storeRows = [...state.model.byDay].filter(([key]) => key.startsWith(`${state.store}|`)).flatMap(([, rows]) => rows);
-  return eventCandidatesCardHtml(state.eventCandidates, state.store, target, {
-    records: storeRows,
-    currentEventName: eventLabel(state.model.events.get(`${state.store}|${target}`)),
-    headingPrefix: '翌日',
-    inSheet: true,
-  });
+  return eventCandidatesBlock(state.store, nextIsoDay(day), {headingPrefix: '翌日', inSheet: true, viewDay: day});
 }
 
 async function load() {
@@ -249,8 +247,9 @@ async function updateDocuments(loadingId) {
     metadata[key] = fresh[key] || saved[key];
     state.auxStatus[key] = fresh[key] ? '' : saved[key] ? '更新失敗・保存済みデータを表示' : '更新失敗・保存データなし';
   }
-  // 未更新GASや未生成環境では警告を出さず静かに非表示にする。
+  // 未更新GASや未生成環境では警告を出さず、取得状況の欄とイベントのある日の1行だけで知らせる（2026-12-05 レビュー⑤'）。
   metadata.eventCandidates = freshEventCandidates || parseEventCandidates(saved.eventCandidates) || null;
+  state.eventCandidatesStatus = eventCandidatesStatus(eventCandidates);
   const loadedAt=new Date().toISOString();
   metadata.health={...saved.health};
   for(const [site,value] of [['meruhen',m],['pscube',p]]) if(value) metadata.health[site]={
@@ -506,7 +505,8 @@ function healthDetails() {
   catch {lines=['更新工程の情報を読めません。台の記録は表示を続けます。'];}
   // P’s CUBEの「○台中○台差枚取得済み・未取得○台」と未取得の台の一覧は出さない（2026-11-15 利用者「この表記をすべてからなくしてほしい」）。
   const report=[`端末内の最新営業日：${days[0] || '記録なし'}`,
-    '書き出しただけではDriveへのアップロードや他の端末の読み込みは確認できません。'];
+    '書き出しただけではDriveへのアップロードや他の端末の読み込みは確認できません。',
+    eventCandidatesStatusLine(state.eventCandidates, state.eventCandidatesStatus)].filter(Boolean);
   return `<details class="card" data-health><summary>更新・差枚の取得状況</summary>
     <p>${esc(storeLabel(state.store))}</p>
     <label>確認する営業日 <select data-health-day aria-label="取得状況の営業日">${options(days,day,shortDateWeek)}</select></label>
