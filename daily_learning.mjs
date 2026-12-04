@@ -1,6 +1,6 @@
 // 日次学習・採用中の候補（共有カレンダー）。PCが固定保存した候補をそのまま並べる。画面側で再学習・再計算しない。
 // 2026-11-12：PC・Android・iPhone閲覧ページと同じ順にそろえた（切り替え → 重要な注意 → 候補数 → 機種ごとの候補 → 開閉式の説明）。
-import {displayMachineName} from './data.mjs?v=aa4cae406b9b';
+import {displayMachineName} from './data.mjs?v=e4e6c217c6fd';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const DAILY_STORE_NAMES={nagamachiminami:'長町南',saiwaichou:'幸町','pscube:c740601:20':'P-STATION'};
 const WEEK='日月火水木金土';
@@ -124,7 +124,7 @@ export function dailyView(doc, store, target, now=Date.now()) {
 const METHOD_TEXT={
   learned:'日次学習版：毎晩データを学習して更新する方式です。完全盲検の過去検証または将来の成績判定で採用し、28日ごとに成績を監視して悪化時は自動で従来方式へ切り戻します。',
   current:'従来方式：これまでの翌日候補と同じ選び方です。この対象は、将来の成績で改善を確認するまで従来方式を維持します。'};
-export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.keys(DAILY_STORE_NAMES), records=[]) {
+export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.keys(DAILY_STORE_NAMES), records=[], extraTopHtml='') {
   const models=cachedModelCodes(records,store), linkDay=dailyRackLinkDay(store,target,now);
   const v=dailyView(doc,store,target,now);
   const storeOptions=(stores.includes(store)?stores:[store,...stores]).filter(s=>DAILY_STORE_NAMES[s])
@@ -148,6 +148,7 @@ export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.key
     ${v.alerts.length?`<div class="data-warning daily-alerts" role="status">${v.alerts.map(a=>`<p>${esc(a)}</p>`).join('')}</div>`:''}
     <div class="daily-summary"><strong class="num">${v.count?`${v.count}台`:'候補なし'}</strong><span>${esc(DAILY_STORE_NAMES[store]??store)}・${esc(dailyDateLabel(target))}${v.count?`・${esc(v.scope)}の保存済み候補`:''}</span></div>
     <p class="daily-sub">最終処理 ${esc(dailyTime(v.updated))}（日本時間）</p>
+    ${extraTopHtml || ''}
     ${cards}
     <details class="more daily-more"><summary>処理状況・日次学習について</summary>
       ${[...v.mine.map(s=>`${DAILY_STORE_NAMES[store]??store}：${s}`),...v.general].map(s=>`<p>${esc(s)}</p>`).join('')||'<p>処理状況の記録はありません。</p>'}
@@ -156,7 +157,7 @@ export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.key
     <p class="daily-footer">毎日学習しても、毎日の改善を保証しません。設定確率・勝率・期待収支を示すものではありません。</p>`;
 }
 
-export async function openDailyLearning({load,store,target,stores,records=()=>[]}) {
+export async function openDailyLearning({load,store,target,stores,records=()=>[],extraTop=null}) {
   const dialog=document.createElement('dialog');
   dialog.className='daily-sheet';
   dialog.setAttribute('aria-labelledby','daily-title');
@@ -173,7 +174,9 @@ export async function openDailyLearning({load,store,target,stores,records=()=>[]
     const recordCache=new Map();
     const recordsFor=s=>{if(!recordCache.has(s)) recordCache.set(s,records(s));return recordCache.get(s);};
     const render=()=>{
-      content.innerHTML=dailyPanel(doc,current.store,current.target,Date.now(),stores??[store],recordsFor(current.store));
+      const rows=recordsFor(current.store);
+      const topHtml=typeof extraTop==='function' ? extraTop(current.store,current.target,rows) : '';
+      content.innerHTML=dailyPanel(doc,current.store,current.target,Date.now(),stores??[store],rows,topHtml);
       content.querySelector('[data-learning-day]').onchange=e=>{current.target=e.target.value;render();};
       content.querySelector('[data-learning-store]').onchange=e=>{current.store=e.target.value;render();};
     };
