@@ -1,6 +1,6 @@
 // 日次学習・採用中の候補（共有カレンダー）。PCが固定保存した候補をそのまま並べる。画面側で再学習・再計算しない。
 // 2026-11-12：PC・Android・iPhone閲覧ページと同じ順にそろえた（切り替え → 重要な注意 → 候補数 → 機種ごとの候補 → 開閉式の説明）。
-import {displayMachineName} from './data.mjs?v=96d676ed63d7';
+import {displayMachineName} from './data.mjs?v=7111d4774e3e';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const DAILY_STORE_NAMES={nagamachiminami:'長町南',saiwaichou:'幸町','pscube:c740601:20':'P-STATION'};
 const WEEK='日月火水木金土';
@@ -157,7 +157,7 @@ export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.key
     <p class="daily-footer">毎日学習しても、毎日の改善を保証しません。設定確率・勝率・期待収支を示すものではありません。</p>`;
 }
 
-export async function openDailyLearning({load,store,target,stores,records=()=>[],extraTop=null}) {
+export async function openDailyLearning({load,store,target,stores,records=()=>[],extraTop=null,loadExtra=null}) {
   const dialog=document.createElement('dialog');
   dialog.className='daily-sheet';
   dialog.setAttribute('aria-labelledby','daily-title');
@@ -168,7 +168,10 @@ export async function openDailyLearning({load,store,target,stores,records=()=>[]
   dialog.append(content); document.body.append(dialog); dialog.showModal();
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   try {
-    const doc=await load();
+    const [doc]=await Promise.all([
+      load(),
+      typeof loadExtra==='function' ? Promise.resolve().then(loadExtra).catch(()=>{}) : null,
+    ]);
     let current={store,target};
     // 店ごとの台の記録は、開いている間は変わらないので1回だけ集める（日・店を切り替えるたびに全記録をたどらない。2026-11-15 レビュー）。
     const recordCache=new Map();
