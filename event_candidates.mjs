@@ -1,7 +1,7 @@
 // 店舗別・イベント別の注目候補（参考・検証中）の共有カレンダー用表示部品。
 // PCが独立生成した event-candidates.json をそのまま表示する。画面側で再学習・採点変更しない。
-import {displayMachineName, normEventName} from './data.mjs?v=0f47c83214dd';
-import {dailyDateLabel, dailyRackLinkDay, dailyRackUrl, dailyTime, rackModelCodes} from './daily_learning.mjs?v=0f47c83214dd';
+import {displayMachineName, normEventName} from './data.mjs?v=fd7d0c07aaf9';
+import {dailyDateLabel, dailyRackLinkDay, dailyRackUrl, dailyTime, rackModelCodes} from './daily_learning.mjs?v=fd7d0c07aaf9';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;

@@ -1,8 +1,15 @@
 // 日次学習・採用中の候補（共有カレンダー）。PCが固定保存した候補をそのまま並べる。画面側で再学習・再計算しない。
 // 2026-11-12：PC・Android・iPhone閲覧ページと同じ順にそろえた（切り替え → 重要な注意 → 候補数 → 機種ごとの候補 → 開閉式の説明）。
-import {displayMachineName} from './data.mjs?v=0f47c83214dd';
+import {displayMachineName} from './data.mjs?v=fd7d0c07aaf9';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const DAILY_STORE_NAMES={nagamachiminami:'長町南',saiwaichou:'幸町','pscube:c740601:20':'P-STATION'};
+export const DAILY_STORE_NAMES={nagamachiminami:'長町南',saiwaichou:'幸町','pscube:c740601:20':'P-STATION',vegasnakakecho:'ベガス名掛丁'};
+/** 日次学習を読む（2026-12-11）。名掛丁の組は新しい読み方（?file=daily-learning-v2）にだけ入る。Googleのスクリプトが
+ * まだ古く、その読み方を知らない（日次学習の形でない返事・失敗）ときは、今までの読み方（名掛丁なし）で読み直す。 */
+export async function loadDailyLearning(getJson, base) {
+  let value=null;
+  try { value=await getJson(`${base}?file=daily-learning-v2`); } catch (_) { value=null; }
+  return value?.format==='daily-learning' ? value : getJson(`${base}?file=daily-learning`);
+}
 const WEEK='日月火水木金土';
 // 台番号を押したときに開く、サイトのその台の対象日のページ（2026-11-14 利用者「各台番号をタップした際に当日のデータへ飛ぶように」）。
 // 押したときだけ開く（先読みしない）。サイトの確認画面は利用者が押す。知らない店舗・不正な台番号はリンクにしない。
@@ -15,6 +22,11 @@ const WEEK='日月火水木金土';
 // サイトが見せる8日分（0〜7日前）より古い日、機種の番号が分からない台はリンクにしない（8日分は 2026-11-07 に利用者の窓で
 // 10/30〜11/6 を確認。PCの取り込み site777_session.py の recent_business_days(count=8) と同じ。2026-11-15 レビューで7日分から直した）。
 const MERUHEN='https://meruhenworld.pt.teramoba2.com/';
+const TERAMOBA_STORE_URLS={
+  nagamachiminami:`${MERUHEN}nagamachiminami`,
+  saiwaichou:`${MERUHEN}saiwaichou`,
+  vegasnakakecho:'https://vegasmobile.pt.teramoba2.com/hl-117',
+};
 const SITE777_HALLS={'pscube:c740601:20':'04034001'};
 const SITE777_DAYS=8;
 // サイトセブンの今の営業日（日本時間3時切り替え。PCの business_day と同じ）。
@@ -27,7 +39,7 @@ function site777DaysBack(day, now) {
 export function dailyRackUrl(store, rack, day, now=Date.now(), models=new Map()) {
   const n=Number(rack);
   if(!Number.isInteger(n)||n<1||!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return null;
-  if(store==='nagamachiminami'||store==='saiwaichou') return `${MERUHEN}${store}/standgraph/?rack_no=${n}&target_date=${day}`;
+  if(TERAMOBA_STORE_URLS[store]) return `${TERAMOBA_STORE_URLS[store]}/standgraph/?rack_no=${n}&target_date=${day}`;
   const hall=SITE777_HALLS[store], model=models?.get?.(n);
   if(!hall||!/^\d{1,10}$/.test(String(model??''))) return null;
   const back=site777DaysBack(day,now);
@@ -153,7 +165,7 @@ export function dailyPanel(doc, store, target, now=Date.now(), stores=Object.key
     <details class="more daily-more"><summary>処理状況・日次学習について</summary>
       ${[...v.mine.map(s=>`${DAILY_STORE_NAMES[store]??store}：${s}`),...v.general].map(s=>`<p>${esc(s)}</p>`).join('')||'<p>処理状況の記録はありません。</p>'}
       <p>PCで対象日の前日23:30〜当日23:30に保存した候補を表示します。画面を開いても予測を作り直しません。</p>
-      <p>幸町（通常機種）・P-STATIONは完全盲検の過去検証に基づき日次学習版を採用し、28日ごとの自動切り戻しで監視しています。幸町バラエティと長町南は将来の成績で改善を確認するまで従来方式を維持します。</p></details>
+      <p>幸町（通常機種）・P-STATIONは完全盲検の過去検証に基づき日次学習版を採用し、28日ごとの自動切り戻しで監視しています。幸町バラエティと長町南は将来の成績で改善を確認するまで従来方式を維持します。ベガス名掛丁は2026-12-11から学習を始め、データがたまるまで従来方式です。</p></details>
     <p class="daily-footer">毎日学習しても、毎日の改善を保証しません。設定確率・勝率・期待収支を示すものではありません。</p>`;
 }
 
@@ -172,14 +184,16 @@ export async function openDailyLearning({load,store,target,stores,records=()=>[]
       load(),
       typeof loadExtra==='function' ? Promise.resolve().then(loadExtra).catch(()=>{}) : null,
     ]);
-    let current={store,target};
+    const validStores=(stores??[store]).filter(s=>DAILY_STORE_NAMES[s]);
+    const initialStore=DAILY_STORE_NAMES[store]?store:(validStores[0]??'nagamachiminami');
+    let current={store:initialStore,target};
     // 店ごとの台の記録は、開いている間は変わらないので1回だけ集める（日・店を切り替えるたびに全記録をたどらない。2026-11-15 レビュー）。
     const recordCache=new Map();
     const recordsFor=s=>{if(!recordCache.has(s)) recordCache.set(s,records(s));return recordCache.get(s);};
     const render=()=>{
       const rows=recordsFor(current.store);
       const topHtml=typeof extraTop==='function' ? extraTop(current.store,current.target,rows) : '';
-      content.innerHTML=dailyPanel(doc,current.store,current.target,Date.now(),stores??[store],rows,topHtml);
+      content.innerHTML=dailyPanel(doc,current.store,current.target,Date.now(),validStores.length?validStores:Object.keys(DAILY_STORE_NAMES),rows,topHtml);
       content.querySelector('[data-learning-day]').onchange=e=>{current.target=e.target.value;render();};
       content.querySelector('[data-learning-store]').onchange=e=>{current.store=e.target.value;render();};
     };

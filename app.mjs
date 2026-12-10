@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=0f47c83214dd';
-import {updateStatusLines} from './capture_health.mjs?v=0f47c83214dd';
-import {openDailyLearning, defaultDailyTarget} from './daily_learning.mjs?v=0f47c83214dd';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=0f47c83214dd';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=0f47c83214dd';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=fd7d0c07aaf9';
+import {updateStatusLines} from './capture_health.mjs?v=fd7d0c07aaf9';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=fd7d0c07aaf9';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=fd7d0c07aaf9';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=fd7d0c07aaf9';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,8 +10,8 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=0f47c83214dd';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=0f47c83214dd';
+import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=fd7d0c07aaf9';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=fd7d0c07aaf9';
 import {absentDayText, parseAbsentDays, 
   MERUHEN_STORES, netEstimateNote, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, indexRecords, lowGamesNote,
   meruhenRecords, mergeEvents, monthWeeks, pscubeRecords, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -27,7 +27,7 @@ import {absentDayText, parseAbsentDays,
   ALL_RACKS_SORTS, allRacksOrder, nonVarietyRacks, storeDayComment, eventComparison, machinePickups,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=0f47c83214dd';
+} from './data.mjs?v=fd7d0c07aaf9';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -52,7 +52,7 @@ document.addEventListener('click',event=>{
     const openingId = state.id;
     // 店舗の切り替えは、この共有ページで見られる店舗だけ（ほかの店舗の候補は出さない）。
     void openDailyLearning({store:state.store,target:defaultDailyTarget(),stores:state.model?.stores??[state.store],
-      load:()=>getJson(`https://script.google.com/macros/s/${openingId}/exec?file=daily-learning`),
+      load:()=>loadDailyLearning(getJson,`https://script.google.com/macros/s/${openingId}/exec`),
       loadExtra:()=>refreshEventCandidatesForSheet(openingId),
       // P-STATIONの台番のリンク（サイトセブン）に使う機種の番号を、読み込み済みの台の記録から引く（2026-11-15）。
       records:s=>[...(state.model?.byDay??new Map())].filter(([key])=>key.startsWith(`${s}|`)).flatMap(([,rows])=>rows),
@@ -102,7 +102,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=0f47c83214dd', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=fd7d0c07aaf9', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -354,7 +354,7 @@ function storeComparisonSection(model) {
         <span class="store-compare-title">最新営業日の店舗比較</span>
         <span class="store-compare-hint">押すと切替・選択中は詳細</span>
       </div>
-      <div class="store-compare-grid">
+      <div class="store-compare-grid${rows.length >= 4 ? ' cols-2' : ''}">
         ${rows.map((x, idx) => {
           const active = x.store === state.store;
           const mainTone = x.winRate ? 'zero' : x.total != null ? tone(x.total) : 'zero';
@@ -398,7 +398,9 @@ function render() {
   const monthNet = monthNets.length ? monthNets.reduce((sum, r) => sum + r.net, 0) : null;
   const exchange = state.store === 'pscube:c740601:20'
     ? {loan: 50, payout: 58}
-    : Object.hasOwn(MERUHEN_STORES, state.store) ? {loan: 46, payout: 50} : null;
+    : (state.store === 'nagamachiminami' || state.store === 'saiwaichou') ? {loan: 46, payout: 50}
+    // ベガス名掛丁は46枚貸・52枚交換（2026-12-10 利用者「名掛丁は46枚貸の52枚交換の計算で出して」）。
+    : state.store === 'vegasnakakecho' ? {loan: 46, payout: 52} : null;
   const exchangeAmount = exchangeValue(monthNet, exchange?.payout);
   const site = state.store.startsWith('pscube:') ? 'pscube' : 'meruhen';
   const exported = exportedText(model.exportedBySite[site]);
@@ -449,7 +451,7 @@ function render() {
       <div class="month-stats" aria-label="月間の集計">
         <div class="month-stat" data-month-rate><span class="stat-label">月間勝率</span><span class="stat-value num">${monthRate.judged ? winRateText(monthRate.won, monthRate.judged).replace('勝率', '') : '—'}</span><span class="stat-detail">${monthRate.judged ? `${monthRate.days}日分・${count(monthRate.won)} / ${count(monthRate.judged)}台プラス` : '勝率データなし'}</span></div>
         <div class="month-stat" data-month-net><span class="stat-label">月間差枚${!state.store.startsWith('pscube:') || monthNets.some(r => r.estimated) ? '（推定含む）' : ''}</span><span class="stat-value num ${monthNet == null ? '' : tone(monthNet)}">${monthNet == null ? '—' : signed(monthNet)}<small>${monthNet == null ? '' : '枚'}</small></span><span class="stat-detail">${monthNet == null ? '差枚データなし' : `取得分 ${netDays}日・延べ${count(monthNets.length)}台`}</span></div>
-        ${exchange ? `<div class="exchange-summary" data-month-exchange><div class="exchange-head"><span>交換額換算（参考）</span><strong class="exchange-value num">${exchangeAmount}</strong></div><p class="exchange-rate">${exchange.loan}枚貸し・${exchange.payout}枚交換 ／ 1枚${exchange.payout === 50 ? '20' : '約17.24'}円で換算</p><p class="exchange-note">取得できた差枚だけの参考額です。<br>実収支ではありません。</p><details class="exchange-info"><summary>換算について</summary><p>過去月も現在指定の交換条件で換算しています。貸出・交換の枚数はそれぞれ1,000円相当として計算。現金投資時の貸出・交換の差は含みません。現金投資か持ちメダル遊技かによって収支は変わります。${monthNets.some(r => r.estimated) ? '元の差枚に推定値があれば、換算額にもその誤差を含みます。' : ''}差枚が分かる台だけの合計を換算し、差枚データがない月は「—」と表示します。</p></details></div>` : ''}
+        ${exchange ? `<div class="exchange-summary" data-month-exchange><div class="exchange-head"><span>交換額換算（参考）</span><strong class="exchange-value num">${exchangeAmount}</strong></div><p class="exchange-rate">${exchange.loan}枚貸し・${exchange.payout}枚交換 ／ 1枚${exchange.payout === 50 ? '20' : `約${(1000 / exchange.payout).toFixed(2)}`}円で換算</p><p class="exchange-note">取得できた差枚だけの参考額です。<br>実収支ではありません。</p><details class="exchange-info"><summary>換算について</summary><p>過去月も現在指定の交換条件で換算しています。貸出・交換の枚数はそれぞれ1,000円相当として計算。現金投資時の貸出・交換の差は含みません。現金投資か持ちメダル遊技かによって収支は変わります。${monthNets.some(r => r.estimated) ? '元の差枚に推定値があれば、換算額にもその誤差を含みます。' : ''}差枚が分かる台だけの合計を換算し、差枚データがない月は「—」と表示します。</p></details></div>` : ''}
       </div>
       ${comment ? `<div class="day-comment" data-day-comment><span class="stat-label">ひとこと</span><p>${esc(comment)}</p></div>` : ''}
       <p class="lede">日付を押すと、機種別ピックアップ・差枚TOP50・強かった機種10選が見られます。</p>

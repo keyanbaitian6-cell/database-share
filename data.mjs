@@ -1,11 +1,12 @@
 // 閲覧専用の共有ページ（2026-10-09）のデータ：Driveのファイル（読むだけのスクリプトが返す）から、
 // 店ごとの台・日別の総差枚・イベント・その日のTOP10と強かった機種5選を作る。数え方は
 // database_android の dailyNet・calendarDaySummary・PC event_calendar と同じ。
-import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=0f47c83214dd';
+import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=fd7d0c07aaf9';
 
 export const MERUHEN_STORES = {
   nagamachiminami: {name: 'メルヘンワールド長町南店', short: '長町南'},
   saiwaichou: {name: 'スーパーメルヘンワールド幸町', short: '幸町'},
+  vegasnakakecho: {name: 'ベガスベガス名掛丁店', short: 'ベガス名掛丁'},
 };
 export const STRONG_MACHINE_MIN_RACKS = 2;
 /** 差枚ランキングは50位まで（はじめの10位までを開いて見せ、残りは折りたたむ）。強かった機種は10位まで。 */
@@ -994,7 +995,7 @@ export const VARIETY_SORTS = {
  * database_android/lib/pscube_suffix.dart と同じ店・末尾・ゾロ目）。このページは採点を持たないので、順位は平均差枚の高い順
  * （閲覧ページ・Android版は平均点の順）。差枚の分からない台は平均に入れない。
  */
-export const SUFFIX_STORES = ['saiwaichou'];
+export const SUFFIX_STORES = ['saiwaichou', 'vegasnakakecho'];
 export const SUFFIXES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 export const ZOROME = 100;
 export const ZOROME_ENDINGS = [0, 11, 22, 33, 44, 55, 66, 77, 88, 99];
