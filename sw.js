@@ -1,6 +1,6 @@
 // 公開stageで内容由来の版と正確なファイルURLに置換する。Google通信は保存・中継しない。
-const VERSION = '35baf8e48783';
-const FILES = ["./index.html", "./android.html", "./app.mjs?v=35baf8e48783", "./apple-touch-icon.png?v=35baf8e48783", "./capture_health.mjs?v=35baf8e48783", "./character_birthdays.json?v=35baf8e48783", "./daily_learning.mjs?v=35baf8e48783", "./data.mjs?v=35baf8e48783", "./event_candidates.mjs?v=35baf8e48783", "./event_history.mjs?v=35baf8e48783", "./favicon.png?v=35baf8e48783", "./icon-192.png?v=35baf8e48783", "./icon-512.png?v=35baf8e48783", "./manifest-android.json?v=35baf8e48783", "./manifest.json?v=35baf8e48783", "./net.mjs?v=35baf8e48783", "./offline.mjs?v=35baf8e48783", "./recommendations.mjs?v=35baf8e48783", "./viewer_parts.mjs?v=35baf8e48783"];
+const VERSION = '4908ea9a0dcc';
+const FILES = ["./index.html", "./android.html", "./app.mjs?v=4908ea9a0dcc", "./apple-touch-icon.png?v=4908ea9a0dcc", "./capture_health.mjs?v=4908ea9a0dcc", "./character_birthdays.json?v=4908ea9a0dcc", "./daily_learning.mjs?v=4908ea9a0dcc", "./data.mjs?v=4908ea9a0dcc", "./event_candidates.mjs?v=4908ea9a0dcc", "./event_history.mjs?v=4908ea9a0dcc", "./favicon.png?v=4908ea9a0dcc", "./icon-192.png?v=4908ea9a0dcc", "./icon-512.png?v=4908ea9a0dcc", "./manifest-android.json?v=4908ea9a0dcc", "./manifest.json?v=4908ea9a0dcc", "./net.mjs?v=4908ea9a0dcc", "./offline.mjs?v=4908ea9a0dcc", "./recommendations.mjs?v=4908ea9a0dcc", "./viewer_parts.mjs?v=4908ea9a0dcc"];
 const PREFIX = 'database-share-shell-' + new URL(self.registration.scope).pathname + '-';
 const CACHE = PREFIX + VERSION;
 self.addEventListener('install', event => {

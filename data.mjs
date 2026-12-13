@@ -1,7 +1,7 @@
 // 閲覧専用の共有ページ（2026-10-09）のデータ：Driveのファイル（読むだけのスクリプトが返す）から、
 // 店ごとの台・日別の総差枚・イベント・その日のTOP10と強かった機種5選を作る。数え方は
 // database_android の dailyNet・calendarDaySummary・PC event_calendar と同じ。
-import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=35baf8e48783';
+import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=4908ea9a0dcc';
 
 export const MERUHEN_STORES = {
   nagamachiminami: {name: 'メルヘンワールド長町南店', short: '長町南'},
@@ -187,8 +187,11 @@ export function indexRecords(records) {
   const canonical = v => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object'
     ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
   // 通常の1件だけの台は本文を文字列化しない。重複したキーだけ全内容を比較する。
+  // P’s CUBE（店は貸玉込み）は同じ営業日・台番号を1台として、機種名違いの衝突も見逃さない（2026-12-13 点検①）。
+  // メルヘンは今までどおり機種名も含めて比べる（2026-12-13 利用者「メルヘンは今まで通りにして、P’s CUBEだけ変えて」。
+  // 機種の入れ替え日などに同じ台番号へ2機種ある日があり、その日を衝突にして日の集計を消さないため）。
   for (const r of records) {
-    const id = JSON.stringify([r.store, r.day, r.machine, r.rack]);
+    const id = JSON.stringify(String(r.store).startsWith('pscube:') ? [r.store, r.day, r.rack] : [r.store, r.day, r.machine, r.rack]);
     const group = groups.get(id);
     if (!group) groups.set(id, {record:r, count:1, signature:null, conflict:false});
     else {
