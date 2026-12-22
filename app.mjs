@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=43543ea0b418';
-import {updateStatusLines} from './capture_health.mjs?v=43543ea0b418';
-import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=43543ea0b418';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=43543ea0b418';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=43543ea0b418';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=209f0a77da16';
+import {updateStatusLines} from './capture_health.mjs?v=209f0a77da16';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=209f0a77da16';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=209f0a77da16';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=209f0a77da16';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,8 +10,8 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=43543ea0b418';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=43543ea0b418';
+import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=209f0a77da16';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=209f0a77da16';
 import {absentDayText, parseAbsentDays, 
   MERUHEN_STORES, netEstimateNote, netBreakdown, netBreakdownText, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, indexRecords, lowGamesNote,
   meruhenRecords, mergeEvents, monthWeeks, pscubeRecords, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -27,7 +27,7 @@ import {absentDayText, parseAbsentDays,
   ALL_RACKS_SORTS, allRacksOrder, nonVarietyRacks, storeDayComment, eventComparison, machinePickups,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=43543ea0b418';
+} from './data.mjs?v=209f0a77da16';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -102,7 +102,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=43543ea0b418', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=209f0a77da16', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -1661,7 +1661,7 @@ function openSuffix() {
     const periodLabel = SUFFIX_PERIODS[view.period][0];
     const endings = zoromeEndingsOf(state.store).map(n => String(n).padStart(2, '0')).join('・');
     const pscube = /^pscube:/.test(state.store);
-    const netName = pscube ? 'サイトの差枚・サイトセブンやアナスロからの推定差枚' : '推定差枚。ジャグラーオンラインの差枚があればそれ';
+    const netName = pscube ? 'サイトの差枚・台データオンライン・サイトセブンやアナスロからの推定差枚' : '推定差枚。ジャグラーオンラインの差枚があればそれ';
     const title = view.period === 'day' ? `${dateLabel(view.day)}の末尾順位` : `${periodLabel}（${shortDate(report.start)}〜${shortDate(view.day)}）の末尾順位`;
     return `<h2 id="sheet-title" class="sr-only">末尾別データまとめ</h2>
       <p class="caption">${esc(storeLabel(state.store))}・末尾${suffixesOf(state.store).join('・')}とゾロ目（下2桁が${endings}。末尾の集計にも入る）。順位は平均差枚（${netName}）の高い順です。</p>
