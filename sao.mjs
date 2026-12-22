@@ -1,6 +1,6 @@
 // 設定付きパチンコ「SAO」（eソードアート・オンライン ファントム、4円）の記録（2026-12-23 利用者の依頼）。
 // PC の database/sao.py が書く sao-records.json を、閲覧用スクリプトの ?file=sao で読む。スロットの集計・候補には混ぜない。
-import {displayMachineName, signed, storeLabel} from './data.mjs?v=f96664ec41b9';
+import {compactSigned, displayMachineName, signed, storeLabel} from './data.mjs?v=f29ab2aece2f';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const count = (n) => n.toLocaleString('en-US');
@@ -34,12 +34,19 @@ export function saoSetting(starts, firstHits) {
 }
 
 /**
- * 初当り確率の分母と回数。P-STATION は累計スタートと初当り。幸町の総回転数は電サポ中の回転も含むので、
- * 当り履歴（新しい10回分まで）の回転数の合計＋今のスタート＝通常時の回転を使う。分からなければ null。
+ * 初当り確率の分母と回数。P-STATION は累計スタートと初当り（累計スタートは通常時の回転だけ。321番台の 12/21・12/22 の当り履歴で、
+ * 初当りまでの回転の合計＋今のスタートが 1,835 対 1,804、3,433 対 3,436。連チャン中の回転は入っていない。2026-12-23）。幸町の総回転数は電サポ中の回転も含むので、
+ * 当り履歴（新しい10回分まで）に全部の初当りがあれば、その回転数の合計＋今のスタート＝通常時の回転を使う。
+ * 初当りが履歴より多い日は、総回転数から連チャン1回につき約1.2回転を引いた概算で、全部の初当りを使う（履歴が全部ある
+ * 3台日で、差は連チャン81回に93回転。機種の作りも1回の当りまで最大3回転。2026-12-23 利用者了承）。分からなければ null。
  */
+const CHAIN_SPINS = 1.2;
 export function saoBasis(r) {
-  if (r.starts != null) return r.first == null ? null : {starts: r.starts, hits: r.first};
-  return r.normalStarts == null || r.normalHits == null ? null : {starts: r.normalStarts, hits: r.normalHits};
+  if (r.first == null) return null;
+  if (r.starts != null) return {starts: r.starts, hits: r.first};
+  if (r.normalStarts != null && r.normalHits === r.first) return {starts: r.normalStarts, hits: r.first};
+  if (r.total == null || r.chain == null) return null;
+  return {starts: Math.max(0, r.total - Math.round(CHAIN_SPINS * r.chain)), hits: r.first, rough: true};
 }
 
 function basisSum(rows) {
@@ -96,7 +103,9 @@ function graphSvg(r) {
 }
 
 // 店名だけ（スロットの貸玉「20スロ」は付けない）。
-const shop = (store) => esc(storeLabel(store).replace(/（[^）]*）$/, ''));
+const shop = (store, short = false) => esc(storeLabel(store, short).replace(/（[^）]*）$/, ''));
+/** SAOを記録する店（2026-12-23 利用者「名掛丁もデータ追加候補にいれて、3店舗別にまとめる」）。記録の無い店も、無いと分かるように並べる。 */
+export const SAO_STORES = ['pscube:c740601:20', 'saiwaichou', 'vegasnakakecho'];
 
 const NET_NOTE = '差玉はサイトに数字が無いため、グラフの高さと最大持ち玉から計算した「約」の値です。P-STATIONは入った直後は幅が広く、日がたまるほど狭くなります。本当の差玉との照合はまだできていません。';
 const SETTING_NOTE = '推定設定は、初当り確率（通常時の回転数÷初当り）だけを設定差の表と比べ、合う順に2つ並べたものです（左が1位）。1日の初当りは10〜20回ほどで設定ごとの差が小さいため、1日分ではほとんど絞り込めません。確定ではありません。';
@@ -106,8 +115,57 @@ function sum(rows, key) {
   return values.length === rows.length && rows.length ? values.reduce((a, b) => a + b, 0) : null;
 }
 
-/** 日ごとの画面：その日の全台。 */
-export function saoDayHtml(sao, store, day, dateText) {
+// 1店分の数字：台数・差玉の合計（分かる台だけ。足りなければ台数を添える）・初当り確率。
+function storeLine(label, rows) {
+  const nets = rows.filter(r => r.net);
+  const total = nets.length ? nets.reduce((a, r) => a + r.net.value, 0) : null;
+  return `<span class="sao-store-line"><span class="small num">${label}・初当り ${oddsOf(basisSum(rows))}</span>
+    <span class="value num ${total == null ? 'zero' : tone(total)}">${netText(total == null ? null : {value: total})}${nets.length && nets.length < rows.length ? `<span class="small">（${nets.length}/${rows.length}台）</span>` : ''}</span></span>`;
+}
+
+/** 3店舗別のまとめ：店ごとに「この日」と「これまで」。店を押すと、下の台がその店に替わる。店どうしは足し合わせない。 */
+export function saoStoresHtml(sao, store, day, dayText) {
+  return `<div class="sao-stores" role="group" aria-label="3店舗別のまとめ">${SAO_STORES.map(s => {
+    const days = saoDays(sao, s);
+    if (!days.length) return `<div class="sao-store empty"><strong>${shop(s, true)}</strong><span class="small">まだ記録がありません</span></div>`;
+    const today = sao[s][day] ?? [], all = days.flatMap(d => sao[s][d]);
+    return `<button type="button" class="sao-store" data-sao-store="${esc(s)}" aria-pressed="${s === store}"><strong>${shop(s, true)}</strong>
+      ${today.length ? storeLine(`${esc(dayText)} ${today.length}台`, today) : `<span class="small">${esc(dayText)}の記録なし</span>`}
+      ${storeLine(`これまで${days.length}日`, all)}</button>`;
+  }).join('')}</div>`;
+}
+
+/**
+ * トップの表示項目（2026-12-23 利用者「共有カレンダーに表示項目をつくってそこで表示させる」）：どの店を選んでいても出し、店ごとの
+ * いちばん新しい日と、これまでを並べる。見た目は「最新営業日の店舗比較」と同じ部品。押すと、その店の台の一覧を開く。
+ */
+export function saoSection(sao, shortDate) {
+  if (!SAO_STORES.some(s => saoDays(sao, s).length)) return '';
+  return `
+    <section class="store-compare sao-section" aria-label="SAO 3店舗">
+      <div class="store-compare-head">
+        <span class="store-compare-title">SAO（設定付きパチンコ）3店舗</span>
+        <span class="store-compare-hint">差玉・押すと台ごとの詳細</span>
+      </div>
+      <div class="store-compare-grid">${SAO_STORES.map((s, i) => {
+    const days = saoDays(sao, s), id = `sao-store-${i}`;
+    const rows = days.length ? sao[s][days[0]] : [], all = days.flatMap(d => sao[s][d]);
+    const sumOf = (list) => { const nets = list.filter(r => r.net); return nets.length ? nets.reduce((a, r) => a + r.net.value, 0) : null; };
+    const total = sumOf(rows), ever = sumOf(all);
+    const meta = days.length ? [`${rows.length}台`, `初当り${oddsOf(basisSum(rows))}`, `これまで${days.length}日`, ever == null ? '' : `約${compactSigned(round100(ever))}`].filter(Boolean) : ['まだ記録がありません'];
+    return `
+        <article class="store-compare-card heat-${total == null ? 'empty' : total > 0 ? 'plus-1' : total < 0 ? 'minus-1' : 'empty'}" data-sao-card="${esc(s)}">
+          <div class="store-compare-top" id="${id}"><span class="store-compare-name">${shop(s, true)}</span><span class="store-compare-day num">${days.length ? esc(shortDate(days[0])) : '—'}</span></div>
+          <div class="store-compare-main num ${total == null ? 'zero' : tone(total)}">${total == null ? '—' : `約${compactSigned(round100(total))}`}</div>
+          <div class="store-compare-meta num">${meta.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+          <button type="button" class="store-compare-cta" data-sao-open="${esc(s)}" aria-describedby="${id}"${days.length ? '' : ' disabled'}>${days.length ? '詳細を見る ›' : '取り込み待ち'}</button>
+        </article>`; }).join('')}
+      </div>
+    </section>`;
+}
+
+/** 日ごとの画面：3店舗別のまとめと、選んだ店のその日の全台。 */
+export function saoDayHtml(sao, store, day, dateText, dayText = day) {
   const rows = sao?.[store]?.[day] ?? [];
   if (!rows.length) return '<h2 id="sheet-title">SAO</h2><p class="note">この日の記録はありません。</p>';
   const nets = rows.filter(r => r.net);
@@ -115,6 +173,7 @@ export function saoDayHtml(sao, store, day, dateText) {
   const low = nets.reduce((a, r) => a + r.net.low, 0), high = nets.reduce((a, r) => a + r.net.high, 0);
   const all = total == null ? null : {value: total, low, high};
   return `
+      ${saoStoresHtml(sao, store, day, dayText)}
       <p class="store">${shop(store)}　${esc(dateText)}</p>
       <h2 id="sheet-title">SAO</h2>
       <p class="event-line">${esc(displayMachineName(rows[0].machine))}</p>
@@ -134,19 +193,16 @@ export function saoDayHtml(sao, store, day, dateText) {
       <p class="note">${NET_NOTE}</p><p class="note">${SETTING_NOTE}</p>`;
 }
 
-// 当り履歴が新しい10回分までなので、初当りがそれより多い日は一部だけの確率。
-const partial = (r) => r.starts == null && r.normalHits != null && r.first != null && r.normalHits < r.first;
-
 function settingSection(r) {
   const basis = saoBasis(r);
   const fit = fitOf(r);
   return `<section class="sao-fit" aria-labelledby="sao-fit-title"><h3 id="sao-fit-title">推定設定</h3>
       <p class="sao-pair">設定 <strong>${fit ? fit.pair : '—'}</strong>${fit ? `<span class="small">${fit.caution}</span>` : ''}</p>
-      <p class="caption num">${fit ? `この日の初当り確率 ${oddsOf(basis)}（${r.starts == null ? '通常時' : ''}${show(basis.starts)}回転・${show(basis.hits)}回${partial(r) ? '。当り履歴に残る新しい10回分' : ''}）` : '通常時の回転数か初当りの回数が分からないため、推定できません。'}</p>
+      <p class="caption num">${fit ? `この日の初当り確率 ${oddsOf(basis)}（${r.starts == null ? '通常時' : ''}${basis.rough ? '約' : ''}${show(basis.starts)}回転・${show(basis.hits)}回${basis.rough ? '。総回転数から電サポ中の分を引いた概算' : ''}）` : '通常時の回転数か初当りの回数が分からないため、推定できません。'}</p>
       <div class="sao-table"><table><thead><tr><th scope="col">設定</th><th scope="col">初当り</th><th scope="col">LT突入率</th><th scope="col">出玉率</th><th scope="col">合う割合</th></tr></thead>
       <tbody>${SAO_SPECS.map((s, i) => `<tr><th scope="row">${s.setting}</th><td class="num">1/${s.hit}</td><td class="num">${s.lt.toFixed(1)}%</td><td class="num">${s.payout.toFixed(1)}%</td>
         <td class="num">${fit ? `${(fit.fits[i].weight * 100).toFixed(1)}%` : '—'}</td></tr>`).join('')}</tbody></table></div>
-      <p class="note">${SETTING_NOTE}LT突入率と出玉率は表の値を載せているだけで、推定には使っていません（LTに入った回数が記録に無いため）。${r.starts == null ? '' : '累計スタートに電サポ中の回転が含まれている場合は、低めの設定に寄ります。'}</p></section>`;
+      <p class="note">${SETTING_NOTE}LT突入率と出玉率は表の値を載せているだけで、推定には使っていません（LTに入った回数が記録に無いため）。</p></section>`;
 }
 
 /** 台ごとの画面：その日の数字・グラフ・推定設定と、日ごとの推移。 */

@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=f96664ec41b9';
-import {updateStatusLines} from './capture_health.mjs?v=f96664ec41b9';
-import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=f96664ec41b9';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=f96664ec41b9';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=f96664ec41b9';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=f29ab2aece2f';
+import {updateStatusLines} from './capture_health.mjs?v=f29ab2aece2f';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=f29ab2aece2f';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=f29ab2aece2f';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=f29ab2aece2f';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,9 +10,9 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {parseSao, saoDayHtml, saoDays, saoRackHtml} from './sao.mjs?v=f96664ec41b9';
-import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=f96664ec41b9';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=f96664ec41b9';
+import {parseSao, saoDayHtml, saoDays, saoRackHtml, saoSection} from './sao.mjs?v=f29ab2aece2f';
+import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=f29ab2aece2f';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=f29ab2aece2f';
 import {absentDayText, parseAbsentDays, 
   MERUHEN_STORES, netEstimateNote, netBreakdown, netBreakdownText, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, indexRecords, lowGamesNote,
   meruhenRecords, mergeEvents, monthWeeks, pscubeRecords, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -28,7 +28,7 @@ import {absentDayText, parseAbsentDays,
   ALL_RACKS_SORTS, allRacksOrder, nonVarietyRacks, storeDayComment, eventComparison, machinePickups,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=f96664ec41b9';
+} from './data.mjs?v=f29ab2aece2f';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -103,7 +103,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=f96664ec41b9', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=f29ab2aece2f', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -277,7 +277,7 @@ async function updateDocuments(loadingId) {
   state.eventCandidatesStatus = eventCandidatesStatus(eventCandidates);
   // データのない台の数（2026-12-07）。古いスクリプト・読めないときは前に保存した分（無ければ出さない）。
   metadata.pscubeAbsent = parseAbsentDays(doc(pscubeAbsent)) ? doc(pscubeAbsent) : saved.pscubeAbsent ?? null;
-  // 設定付きパチンコSAO（2026-12-23）。読めないときは前に保存した分。無ければ入口を出さない。
+  // 設定付きパチンコSAO（2026-12-23）。読めないときは前に保存した分。無ければSAOの欄を出さない。
   metadata.sao = parseSao(doc(sao)) ? doc(sao) : saved.sao ?? null;
   const loadedAt=new Date().toISOString();
   metadata.health={...saved.health};
@@ -469,13 +469,13 @@ function render() {
       </div>
     </div>
     ${storeComparisonSection(model)}
+    ${saoSection(state.sao, shortDate)}
     <div class="tools">
       <button type="button" class="pill pill-outline tool-btn tool-btn-search" data-search-open>機種・台番を検索</button>
       <button type="button" class="pill pill-outline tool-btn" data-idle-open>バラエティの回っていない台</button>
       ${Object.hasOwn(MERUHEN_STORES, state.store) ? `<button type="button" class="pill pill-outline tool-btn" data-variety-open>バラエティ${RAINBOW}</button>` : ''}
       ${hasSuffixSummary(state.store) ? '<button type="button" class="pill pill-outline tool-btn" data-suffix-open>末尾別データまとめ</button>' : ''}
       ${['nagamachiminami','saiwaichou'].includes(state.store) ? `<button type="button" class="pill pill-outline tool-btn" data-event-history-open>${state.store==='saiwaichou'?'バラエティ履歴':'イベント履歴'}</button>` : ''}
-      ${saoDays(state.sao, state.store).length ? '<button type="button" class="pill pill-outline tool-btn" data-sao-open>SAO</button>' : ''}
       <button type="button" class="pill pill-outline tool-btn" data-year-open>月別・年間の勝率</button>
     </div>
     <section class="stage" aria-label="イベントカレンダー">
@@ -776,7 +776,7 @@ function daysOfView(view) {
     return storeDays(byDay, r.store).filter(d => has(r.store, d, x => sameMachineName(x.machine, r.machine) && x.rack === r.rack));
   }
   if (view.kind === 'summary') return summaryDays(state.store);
-  if (view.kind === 'sao') return saoDays(state.sao, state.store, view.rack);
+  if (view.kind === 'sao') return saoDays(state.sao, view.store, view.rack);
   if (view.kind === 'birthday') return [view.day];
   const all = storeDays(byDay, state.store);
   if (view.kind === 'historyMachine') return all.filter(d => has(state.store, d, x => x.machine === view.machine));
@@ -1001,7 +1001,7 @@ function openSheet({first, body, onRow, onChange, onAction, onSuffix, onInput}) 
       return;
     }
     // 画面の中の切り替え（例：バラエティ🌈の表・空き順、検索の期間・並べ替え）。描き直す。
-    const action = e.target.closest('[data-variety-mode], [data-history-type], [data-history-week-step], [data-history-latest], [data-recommendation-retry], [data-search-period], [data-search-sort], [data-search-clear]');
+    const action = e.target.closest('[data-variety-mode], [data-history-type], [data-history-week-step], [data-history-latest], [data-recommendation-retry], [data-search-period], [data-search-sort], [data-search-clear], [data-sao-store]');
     if (action && onAction) {
       const focusSearch = action.matches('[data-search-clear]');
       view.scroll = 0;
@@ -1815,16 +1815,23 @@ function openSummary(first) {
 }
 
 /** 設定付きパチンコSAO（2026-12-23）：日ごとの全台 → 台を押すと、その台の数字・推定設定・日ごとの推移。 */
-function openSao() {
-  const [latest] = saoDays(state.sao, state.store);
+function openSao(store) {
+  const [latest] = saoDays(state.sao, store);
   if (!latest) return;
   openSheet({
-    first: {kind: 'sao', rack: null, day: latest},
-    body: (view) => (view.rack == null ? saoDayHtml(state.sao, state.store, view.day, dateLabel(view.day))
-      : saoRackHtml(state.sao, state.store, view.rack, view.day, dateLabel(view.day), shortDateWeek)),
+    first: {kind: 'sao', store, rack: null, day: latest},
+    body: (view) => (view.rack == null ? saoDayHtml(state.sao, view.store, view.day, dateLabel(view.day), shortDate(view.day))
+      : saoRackHtml(state.sao, view.store, view.rack, view.day, dateLabel(view.day), shortDateWeek)),
     onRow: (row, push, view) => {
-      if (row.dataset.saoRack) push({kind: 'sao', rack: Number(row.dataset.saoRack), day: view.day});
+      if (row.dataset.saoRack) push({kind: 'sao', store: view.store, rack: Number(row.dataset.saoRack), day: view.day});
       else if (row.dataset.saoDay && row.dataset.saoDay !== view.day) push({...view, day: row.dataset.saoDay, scroll: 0});
+    },
+    // 3店舗別のまとめの店：同じ日があればその日、無ければその店のいちばん新しい日。
+    onAction: (button, view) => {
+      const days = saoDays(state.sao, button.dataset.saoStore);
+      if (!days.length) return;
+      view.store = button.dataset.saoStore;
+      if (!days.includes(view.day)) [view.day] = days;
     },
   });
 }
@@ -2309,7 +2316,7 @@ app.addEventListener('click', (e) => {
   if (target.dataset.idleOpen != null) { openIdle(); return; }
   if (target.dataset.varietyOpen != null) { openVariety(); return; }
   if (target.dataset.suffixOpen != null) { openSuffix(); return; }
-  if (target.dataset.saoOpen != null) { openSao(); return; }
+  if (target.dataset.saoOpen != null) { openSao(target.dataset.saoOpen); return; }
   if (target.dataset.yearOpen != null) { openYear(); return; }
   if (target.dataset.eventHistoryOpen != null) { openEventHistory(); return; }
   if (target.dataset.compareStore) {

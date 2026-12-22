@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <title>database カレンダー</title>
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=f96664ec41b9">
-<link rel="icon" type="image/png" sizes="32x32" href="./favicon.png?v=f96664ec41b9">
-<link rel="manifest" href="./manifest.json?v=f96664ec41b9">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=f29ab2aece2f">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon.png?v=f29ab2aece2f">
+<link rel="manifest" href="./manifest.json?v=f29ab2aece2f">
 <style>
   :root {
     --color-gallery-white: #ffffff;
@@ -902,6 +902,17 @@
   .rack-trend-fill.plus { left: 50%; background: #0071e3; border-radius: 0 9999px 9999px 0; }
   .rack-trend-fill.minus { right: 50%; background: #d45510; border-radius: 9999px 0 0 9999px; }
   /* 設定付きパチンコSAO（2026-12-23） */
+  .sao-stores { display: grid; gap: 8px; margin: 14px 0 18px; }
+  .sheet .sao-store {
+    display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 9px 12px; text-align: left; font: inherit; color: inherit;
+    background: #fff; border: 1px solid #dde3ec; border-radius: 14px;
+  }
+  .sheet button.sao-store { cursor: pointer; }
+  .sheet .sao-store[aria-pressed="true"] { background: #f0f6ff; border-color: var(--color-pricing-blue); }
+  .sheet .sao-store.empty { background: #f7f8fa; border-style: dashed; }
+  .sao-store:focus-visible { outline: 2px solid var(--color-pricing-blue); outline-offset: 2px; }
+  .sao-store-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+  .sao-store .value { font-weight: 700; } .sheet .sao-store .small { font-size: 12px; line-height: 16px; color: var(--color-slate); }
   .sao-racks { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .sheet .sao-rack {
     display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; padding: 10px; text-align: left; font: inherit; color: inherit;
@@ -1015,6 +1026,6 @@
   <p>差枚＝その日の総差枚（差枚がわかった台の合計）。メルヘンはグラフと最大持玉から計算した推定値を含みます（※は要確認）。P-STATIONは元グラフの差枚のほか、サイトセブン・台データオンラインのグラフやアナスロの情報からの推定値を含む場合があります。推定の計算方法は台・日付の詳細で確認できます。</p>
   <p>＊＝前日までに入力した記録がないイベント（当日以降の入力・時刻不明）。強かった機種＝1台あたりの平均回転数（2台以上ある機種）。</p>
 </footer>
-<script type="module" src="./app.mjs?v=f96664ec41b9"></script>
+<script type="module" src="./app.mjs?v=f29ab2aece2f"></script>
 </body>
 </html>
