@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=81db8a19f962';
-import {updateStatusLines} from './capture_health.mjs?v=81db8a19f962';
-import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=81db8a19f962';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=81db8a19f962';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=81db8a19f962';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=43543ea0b418';
+import {updateStatusLines} from './capture_health.mjs?v=43543ea0b418';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=43543ea0b418';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=43543ea0b418';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=43543ea0b418';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,9 +10,9 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=81db8a19f962';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=81db8a19f962';
-import {roundHalfAway, absentDayText, parseAbsentDays,
+import {fetchViewerDocument, readViewerHistory, rememberViewerHistory, viewerHistoryCovers} from './viewer_parts.mjs?v=43543ea0b418';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=43543ea0b418';
+import {absentDayText, parseAbsentDays, 
   MERUHEN_STORES, netEstimateNote, netBreakdown, netBreakdownText, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, indexRecords, lowGamesNote,
   meruhenRecords, mergeEvents, monthWeeks, pscubeRecords, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
   IDLE_DAY_CHOICES, IDLE_DEFAULT_DAYS, IDLE_DEFAULT_GAMES, IDLE_GAMES_CHOICES, idleVarietyRacks, storeDays,
@@ -27,7 +27,7 @@ import {roundHalfAway, absentDayText, parseAbsentDays,
   ALL_RACKS_SORTS, allRacksOrder, nonVarietyRacks, storeDayComment, eventComparison, machinePickups,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=81db8a19f962';
+} from './data.mjs?v=43543ea0b418';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -102,7 +102,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=81db8a19f962', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=43543ea0b418', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -348,7 +348,6 @@ function exportedText(text) {
 function storeComparisonSection(model) {
   if (model.stores.length < 2) return '';
   const rows = latestStoreComparison(model.byDay, model.summaries, model.events, model.stores);
-  const latest = rows.map(x => x.day).filter(Boolean).sort().at(-1);
   return `
     <section class="store-compare" aria-label="最新営業日の店舗比較">
       <div class="store-compare-head">
@@ -375,7 +374,6 @@ function storeComparisonSection(model) {
               <span class="store-compare-name">${esc(switchLabel(x.store, model.stores))}</span>
               <span class="store-compare-day num">${x.day ? shortDate(x.day) : '—'}</span>
             </div>
-            ${latest && x.day !== latest ? `<span class="store-compare-gap">${shortDate(latest)}の記録なし</span>` : ''}
             <span class="store-compare-event${x.event ? '' : ' empty'}"${x.event ? '' : ' aria-hidden="true"'}>${x.event ? esc(x.event) : '通常日'}</span>
             <div class="store-compare-main num ${mainTone}">${esc(mainText)}</div>
             <div class="store-compare-meta num">${metaParts.map(p => `<span>${esc(p)}</span>`).join('')}</div>
@@ -634,12 +632,12 @@ function eventCompareBody({day, report: {name, rounds, machines}, machine}) {
   };
   const cellTone = (r) => {
     if (!r || !r.captured) return 'event-cell-empty';
-    const avg = roundHalfAway(r.total / r.captured);
+    const avg = Math.round(r.total / r.captured);
     return avg > 0 ? 'event-cell-plus' : avg < 0 ? 'event-cell-minus' : 'event-cell-zero';
   };
   const value = (r) => {
     if (!r) return '—';
-    const average = r.captured ? roundHalfAway(r.total / r.captured) : null;
+    const average = r.captured ? Math.round(r.total / r.captured) : null;
     return `<span class="num">${r.judged ? `プラス ${r.won}/${r.judged}台` : 'プラス —'}</span>
       <span class="num ${average == null ? 'zero' : tone(average)}">${average == null ? '平均 —' : `平均 ${signed(average)}枚`}</span>
       ${r.estimated ? '<small>推定含む</small>' : ''}`;
@@ -1639,7 +1637,7 @@ function openVariety() {
 function openSuffix() {
   const days = storeDays(state.model.byDay, state.store);
   if (!days.length) return;
-  const net = (v) => (v == null ? '—' : signed(roundHalfAway(v)));
+  const net = (v) => (v == null ? '—' : signed(Math.round(v)));
   const average = (v) => (v == null ? '—' : v.toFixed(1));
   const reportOf = (view) => suffixReport(state.model.byDay, state.store, view.day, SUFFIX_PERIODS[view.period][1]);
   const suffixRow = (report, s) => ({
