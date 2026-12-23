@@ -1,7 +1,7 @@
 // 設定付きパチンコ「SAO」（eソードアート・オンライン ファントム、4円）の記録（2026-12-23 利用者の依頼）。
 // PC の database/sao.py が書く sao-records.json を、閲覧用スクリプトの ?file=sao で読む。スロットの集計・候補には混ぜない。
-import {compactSigned, displayMachineName, signed, storeLabel} from './data.mjs?v=ea967cbab100';
-import {COUNT_FROM, LINE, learnSaoPatterns, nextDay} from './sao_patterns.mjs?v=ea967cbab100';
+import {compactSigned, displayMachineName, signed, storeLabel} from './data.mjs?v=e0c2c47e82e5';
+import {COUNT_FROM, LINE, learnSaoPatterns, nextDay} from './sao_patterns.mjs?v=e0c2c47e82e5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const count = (n) => n.toLocaleString('en-US');
