@@ -2,7 +2,7 @@
 // 店ごとの台・日別の総差枚・イベント・その日のTOP10と強かった機種5選を作る。数え方は
 // database_android の dailyNet・calendarDaySummary・PC event_calendar と同じ。
 export {roundHalfAway};
-import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=f895110f9040';
+import {meruhenNetDetail, meruhenNetHidden, roundHalfAway} from './net.mjs?v=853b2bdd55e4';
 
 export const MERUHEN_STORES = {
   nagamachiminami: {name: 'メルヘンワールド長町南店', short: '長町南'},
