@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=853b2bdd55e4';
-import {updateStatusLines} from './capture_health.mjs?v=853b2bdd55e4';
-import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=853b2bdd55e4';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=853b2bdd55e4';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=853b2bdd55e4';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=22bcc6fc8d19';
+import {updateStatusLines} from './capture_health.mjs?v=22bcc6fc8d19';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=22bcc6fc8d19';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=22bcc6fc8d19';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=22bcc6fc8d19';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,9 +10,9 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {parseSao, saoDayHtml, saoDays, saoRackHtml, saoSection} from './sao.mjs?v=853b2bdd55e4';
-import {fetchViewerDocument, loadViewerDays, rememberViewerHistory, syncViewerDays, viewerHistoryCovers} from './viewer_parts.mjs?v=853b2bdd55e4';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=853b2bdd55e4';
+import {parseSao, saoDayHtml, saoDays, saoRackHtml, saoSection} from './sao.mjs?v=22bcc6fc8d19';
+import {fetchViewerDocument, loadViewerDays, rememberViewerHistory, syncViewerDays, viewerHistoryCovers} from './viewer_parts.mjs?v=22bcc6fc8d19';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=22bcc6fc8d19';
 import {roundHalfAway, absentDayText, parseAbsentDays,
   MERUHEN_STORES, netEstimateNote, netBreakdown, netBreakdownText, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, lowGamesNote,
   dayRacks, joinDayRacks, mergeEvents, monthWeeks, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -29,7 +29,7 @@ import {roundHalfAway, absentDayText, parseAbsentDays,
   averageGames, gamesOnly, gamesTop, dayShareText,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=853b2bdd55e4';
+} from './data.mjs?v=22bcc6fc8d19';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -113,7 +113,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=853b2bdd55e4', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=22bcc6fc8d19', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
@@ -491,7 +491,8 @@ function render() {
   const netTitle = `月間差枚${!state.store.startsWith('pscube:') || monthNets.some(r => r.estimated) ? '（推定含む）' : ''}`;
   const netTone = monthNet == null ? '' : tone(monthNet);
   const netValue = monthNet == null ? '—' : `${signed(monthNet)}<small>枚</small>`;
-  // 並び：見出し → 店のボタンと月間の2つの数字 → カレンダー → 道具のボタン → 店舗比較 → 月間の集計・ひとこと（2026-12-25）。
+  // 並び：見出し → 店のボタン・候補のボタン・月間の2つの数字 → カレンダー → 道具のボタン → 店舗比較 → 月間の集計・ひとこと（2026-12-25）。
+  // 候補のボタンは、一度「月間の集計」の欄へ下げたら利用者に「消えた？」と言われ、同じ日に店のボタンのすぐ下へ戻した。
   app.innerHTML = `
     <section class="hero">
       <p class="kicker">${esc(storeLabel(state.store))}</p>
@@ -506,6 +507,7 @@ function render() {
       <div class="anchors" role="group" aria-label="店舗">
         ${model.stores.map(s => `<button type="button" class="anchor" data-store="${esc(s)}" aria-pressed="${s === state.store}">${esc(switchLabel(s, model.stores))}</button>`).join('')}
       </div>
+      <div class="daily-entry"><button type="button" class="pill pill-outline daily-entry-btn" data-daily-learning>日次学習・採用中の候補</button></div>
       <p class="month-line" data-month-line><span>月間勝率<strong class="num">${rateValue}</strong></span><span>${netTitle}<strong class="num ${netTone}">${netValue}</strong></span></p>
     </div>
     <section class="stage" aria-label="イベントカレンダー">
@@ -547,7 +549,6 @@ function render() {
     ${storeComparisonSection(model)}
     ${saoSection(state.sao, shortDate)}
     <section class="hero month-detail">
-      <div class="daily-entry"><button type="button" class="pill pill-outline daily-entry-btn" data-daily-learning>日次学習・採用中の候補</button></div>
       <div class="month-stats" aria-label="月間の集計">
         <div class="month-stat" data-month-rate><span class="stat-label">月間勝率</span><span class="stat-value num">${rateValue}</span><span class="stat-detail">${monthRate.judged ? `${monthRate.days}日分・<span class="keep">${count(monthRate.won)} / ${count(monthRate.judged)}台プラス</span>` : '勝率データなし'}</span></div>
         <div class="month-stat" data-month-net><span class="stat-label">${netTitle}</span><span class="stat-value num ${netTone}">${netValue}</span><span class="stat-detail">${monthNet == null ? '差枚データなし' : `取得分 ${netDays}日・<span class="keep">延べ${count(monthNets.length)}台</span>`}</span></div>
