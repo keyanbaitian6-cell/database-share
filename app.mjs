@@ -1,8 +1,8 @@
-import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=22bcc6fc8d19';
-import {updateStatusLines} from './capture_health.mjs?v=22bcc6fc8d19';
-import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=22bcc6fc8d19';
-import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=22bcc6fc8d19';
-import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=22bcc6fc8d19';
+import {RECOMMENDATION_TYPE, recommendationPlans, recommendationDays, recommendationRows, recommendationFace, RECOMMENDATION_FACES, recommendationResult, recommendationResultKey, mergeRecommendationResults, recommendationNotOlder, recommendationEditMs} from './recommendations.mjs?v=9c1ce0bc4abe';
+import {updateStatusLines} from './capture_health.mjs?v=9c1ce0bc4abe';
+import {openDailyLearning, defaultDailyTarget, loadDailyLearning} from './daily_learning.mjs?v=9c1ce0bc4abe';
+import {eventCandidatesCardHtml, eventCandidatesEntry, eventCandidatesNoticeHtml, eventCandidatesStatus, eventCandidatesStatusLine, eventCandidatesTodayJst, nextIsoDay, parseEventCandidates} from './event_candidates.mjs?v=9c1ce0bc4abe';
+import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, historyCell, historyEditKey, mergeHistoryCells, newHistoryCell} from './event_history.mjs?v=9c1ce0bc4abe';
 // 閲覧専用の共有ページ（お試し、2026-10-09。EVENT_CALENDAR.md「閲覧専用の共有ページ」）。
 // 読むだけのApps Script（database_android/tool/viewer_drive_script_readonly.gs）からDriveのファイルを読み、
 // イベントカレンダー（各日のイベント・総差枚）と、日付を押したときの差枚TOP50（11位からは折りたたみ）・強かった機種10選、
@@ -10,9 +10,9 @@ import {HISTORY_TYPES, parsePrivateHistory, historyDay, historySavedName, histor
 // 書き込むのは🌈だけ（2026-10-11、RAINBOW.md「共有ページから付ける」。スクリプトが database-rainbow-shared.json に足し込む）。
 // 差分読み込み用の日別キャッシュもIndexedDBに保存する。端末に覚える設定は接続先（スクリプトのID）・選んだ店・回っていない台の期間とゲーム数・バラエティ🌈の並べ方・付けた🌈だけで、
 // 利用者自身の閲覧ページ（database-viewer の保存名）とは別の名前を使う。スクリプトのIDはページに書かず、渡すリンクの # の後ろに付ける。
-import {parseSao, saoDayHtml, saoDays, saoRackHtml, saoSection} from './sao.mjs?v=22bcc6fc8d19';
-import {fetchViewerDocument, loadViewerDays, rememberViewerHistory, syncViewerDays, viewerHistoryCovers} from './viewer_parts.mjs?v=22bcc6fc8d19';
-import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=22bcc6fc8d19';
+import {parseSao, saoDayHtml, saoDays, saoRackHtml, saoSection} from './sao.mjs?v=9c1ce0bc4abe';
+import {fetchViewerDocument, loadViewerDays, rememberViewerHistory, syncViewerDays, viewerHistoryCovers} from './viewer_parts.mjs?v=9c1ce0bc4abe';
+import {beginShareRefresh, prepareOffline, readOfflineMetadata, saveOfflineMetadata, shareRefreshHeld} from './offline.mjs?v=9c1ce0bc4abe';
 import {roundHalfAway, absentDayText, parseAbsentDays,
   MERUHEN_STORES, netEstimateNote, netBreakdown, netBreakdownText, exchangeValue, calendarDay, dayHeatLevel, compactSigned, dayNet, daySummaries, daySummary, displayMachineName, eventLabel, lowGamesNote,
   dayRacks, joinDayRacks, mergeEvents, monthWeeks, scriptIdFrom, signed, storeLabel, TOP_RACKS_OPEN, viewerNameFrom, winRateText,
@@ -29,7 +29,7 @@ import {roundHalfAway, absentDayText, parseAbsentDays,
   averageGames, gamesOnly, gamesTop, dayShareText,
   rackRecentHistory, searchStoreEntities, machineDayHistory, rackDayHistory, latestStoreComparison, sameMachineName,
   EVENT_TREND_CAVEAT, eventTrendNotes, storeTrendGuide, upcomingTrendNotes,
-} from './data.mjs?v=22bcc6fc8d19';
+} from './data.mjs?v=9c1ce0bc4abe';
 
 const ID_KEY = 'database-share-script-id';
 const STORE_KEY = 'database-share-store';
@@ -113,7 +113,7 @@ async function getJson(url) {
  */
 async function loadBirthdays() {
   try {
-    const response = await fetch('./character_birthdays.json?v=22bcc6fc8d19', {credentials: 'omit'});
+    const response = await fetch('./character_birthdays.json?v=9c1ce0bc4abe', {credentials: 'omit'});
     if (!response.ok) return;
     state.birthdays = parseCharacterBirthdays(await response.json());
     if (state.model) render();
